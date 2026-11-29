@@ -1,0 +1,11 @@
+{
+  "name": "lab7-cicd-sca",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Учебная лабораторная работа 7: анализ зависимостей (SCA)",
+  "scripts": {
+    "test": "node --test",
+    "audit:gate": "node scripts/check-audit.js"
+  },
+  "dependencies": { "lodash": "4.17.21" }
+}
