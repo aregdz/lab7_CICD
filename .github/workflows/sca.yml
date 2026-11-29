@@ -1,0 +1,59 @@
+name: Lab 7 - SCA dependency audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      vulnerable_demo:
+        description: 'Run deliberately vulnerable dependencies (expected failure)'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Quality Gate logic
+        run: node --test
+      - name: Choose dependency manifest
+        shell: bash
+        env:
+          VULNERABLE_DEMO: ${{ inputs.vulnerable_demo }}
+        run: |
+          if [ "$VULNERABLE_DEMO" = "true" ]; then
+            echo 'SCAN_DIR=examples/vulnerable' >> "$GITHUB_ENV"
+          else
+            echo 'SCAN_DIR=.' >> "$GITHUB_ENV"
+          fi
+      - name: Resolve exact dependency versions
+        run: npm install --package-lock-only --ignore-scripts --no-audit --prefix "$SCAN_DIR"
+      - name: Run npm audit and save JSON report
+        shell: bash
+        run: |
+          mkdir -p reports
+          npm audit --prefix "$SCAN_DIR" --json > reports/audit-report.json || audit_status=$?
+          echo "npm audit exit code: ${audit_status:-0} (Quality Gate checks JSON separately)"
+      - name: Upload audit JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-audit-report
+          path: reports/audit-report.json
+          if-no-files-found: warn
+      - name: Apply HIGH/CRITICAL Quality Gate
+        run: node scripts/check-audit.js reports/audit-report.json
