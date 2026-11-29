@@ -1,0 +1,7 @@
+{
+  "name": "lab7-vulnerable-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Только для обучения: намеренно устаревшая библиотека",
+  "dependencies": { "lodash": "4.17.15" }
+}
